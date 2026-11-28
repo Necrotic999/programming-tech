@@ -6,6 +6,11 @@ terraform {
       version = "~> 6.0"
     }
   }
+  
+  backend "gcs" {
+    bucket = "lab78-tf-state-illia-2026"
+    prefix = "terraform/state"
+  }
 }
 
 variable "project_id" {
