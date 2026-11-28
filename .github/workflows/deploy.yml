@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+      TF_VAR_image: europe-central2-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/app-repo/nest-app:${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +41,18 @@ jobs:
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
           token_format: access_token
 
+      - name: Login to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: europe-central2-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - name: Build and push Docker image
+        run: |
+          docker build -t $TF_VAR_image .
+          docker push $TF_VAR_image
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -64,4 +77,8 @@ jobs:
 
       - name: Terraform Apply
         run: terraform apply -input=false -auto-approve
+        working-directory: terraform
+
+      - name: Show app URL
+        run: terraform output app_url
         working-directory: terraform
